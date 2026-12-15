@@ -86,7 +86,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [hanpei](https://running.nexts.top)               | <https://running.nexts.top>                    | Garmin-cn   |
 | [liugezhou](https://github.com/liugezhou)         | <https://run.liugezhou.online>                 | Strava      |
 | [zhubao315](https://github.com/zhubao315)         | <https://zhubao315.github.io/running>          | Strava      |
-| [Jason Tan](https://github.com/Jason-cqtan)       | <https://jason-cqtan.github.io/running_page>   | Nike        |
+| [Jason Tan](https://github.com/Jason-cqtan)       | <https://jason-cqtan.github.io/lifelog/>       | Garmin-cn   |
 | [Conge](https://github.com/conge)                 | <https://conge.github.io/running_page>         | Strava      |
 | [cvvz](https://github.com/cvvz)                   | <https://cvvz.github.io/running>               | Strava      |
 | [zHElEARN](https://github.com/zHElEARN)           | <https://workouts.zhelearn.com>                | Strava      |
@@ -111,7 +111,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [Ryan](https://github.com/85Ryan)                 | <https://85ryan.github.io/gooorun/>            | Strava      |
 | [PPZ](https://github.com/8824PPZ)                 | <https://run.dudubbbbbbbbb.top/>               | Strava      |
 | [Yer1k](https://github.com/Yer1k)                 | <https://running.yer1k.com/>                   | Strava      |
-| [AlienVision](https://github.com/weaming)         | <https://run.drink.cafe/>                      | Strava      |
+| [AlienVision](https://github.com/weaming)         | <https://run.bitsflow.org/>                      | Strava      |
 | [Vensent](https://github.com/Vensent)             | <https://vensent.github.io/workouts_page/>     | Garmin      |
 | [Zeonsing](https://github.com/NoonieBao)          | <https://run.jogzeal.com/>                     | Coros       |
 | [yaoper](https://github.com/yaoper)               | <https://running.yaoper.cn>                    | codoon      |
@@ -129,7 +129,8 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 | [Niewei Yang](https://github.com/Niewei-Yang)     | <https://neewii-worksout.vercel.app/>          | Strava      |
 | [RUN.LOG](https://github.com/bzzd2001)            | <https://run.731558.xyz:6881/>                 | Strava      |
 | [StoneRicky](https://github.com/StoneRicky)       | <https://stonericky.github.io/running_page/>   | COROS       |
-| [coutureone](https://github.com/coutureone)          | <https://run.xcouture.cc/>                     | Garmin      |
+| [coutureone](https://github.com/coutureone)       | <https://run.xcouture.cc/>                     | Garmin      |
+| [yifeigit](https://github.com/yifeigit)           | <https://yifeigit.github.io/running_page//>    | Garmin      |
 </details>
 
 ## 它是怎么工作的
@@ -195,7 +196,7 @@ R.I.P. 希望大家都能健康顺利的跑过终点，逝者安息。
 git clone https://github.com/yihong0618/running_page.git --depth=1
 ```
 
-## 安装及测试 (node >= 20 python >= 3.11)
+## 安装及测试 (node >= 20 python >= 3.12)
 
 ```bash
 pip3 install -r requirements.txt
@@ -204,6 +205,58 @@ pnpm develop
 ```
 
 访问 <http://localhost:5173/> 查看
+
+## Strava 网页同步（Web 同步）
+
+> 当 Strava API 应用处于 `inactive` 状态（OAuth2 请求全部返回 403）时，可以用网页端接口同步数据。
+
+```bash
+# 本地同步（拉最近 7 天）
+python run_page/strava_web_sync.py <JWT> --days 7
+
+# 只同步跑步
+python run_page/strava_web_sync.py <JWT> --days 7 --only-run
+```
+
+**JWT 获取方式**：
+
+1. 浏览器登录 [strava.com](https://www.strava.com)
+2. F12 打开开发者工具 → Application → Cookies → `https://www.strava.com`
+3. 复制 `strava_remember_token` 的 Value（一长串 `eyJ...` 的 JWT）
+
+**CI 接入**：
+
+- 在 workflow 的 `RUN_TYPE` 中选择 `strava_web`
+- 配置 GitHub Secret：`STRAVA_JWT`（JWT 值）
+- 可选 Variable：`STRAVA_WEB_DAYS`（默认 7）
+
+> ⚠️ JWT 约 30 天过期，过期后需重新从浏览器复制更新 `STRAVA_JWT`。
+
+## Health Auto Export
+
+通过 [Health Auto Export Workouts JSON v2](https://help.healthyapps.dev/en/health-auto-export/export-format/workouts/) 导入 Apple Health 中的跑步记录。可以传入一个 JSON 文件，也可以传入存放导出文件的目录。
+
+1. 在 Health Auto Export 里选择 **锻炼（Workouts）**、**JSON** 和 **Version 2**。保留距离字段，关闭单位本地化。想在地图上显示户外路线时，打开路线数据导出。跑步机记录可以不带 GPS。
+2. 安装 Python 依赖后，在仓库根目录运行。
+
+   ```bash
+   python run_page/health_auto_export_sync.py /path/to/workouts.json
+   ```
+
+导入会更新活动数据库并重新生成 `src/static/activities.json`。运动时长取导出的 workout duration，总用时取开始到结束的时间差。同一条记录重复导入会更新原记录。导入会对比存量跑步的开始时间、距离和时长。匹配到已有活动时保留原记录。需要限制回溯范围时，可以用 `--since 2026-01-01T00:00:00+08:00`。先试跑可以用 `--db` 和 `--output` 指向临时文件。
+
+导入前先配置轨迹隐私范围。导入器会先裁剪 GPS 轨迹，再写入 SQLite，并保存运动 ID 的哈希值。缩小隐私范围后，可重新导入原始文件以恢复此前裁掉的轨迹点。
+
+原始导出放在仓库外。发布前检查生成的 JSON 和地图，尤其是轨迹起终点。自动化时，可以等导出文件同步到本地目录，再用同一条命令导入。
+
+### 用 GitHub Actions 每天从 Google Drive 拉取
+
+1. 在 HAE 添加 [Google Drive 自动化](https://help.healthyapps.dev/en/health-auto-export/automations/google-drive/)，设置为 Workouts、JSON、Version 2。指定专用目录，手动上传一份样本。
+2. 在 Google Cloud 启用 Drive API，创建专用服务账号和 JSON 密钥。在 Drive 里把导出目录以查看者权限共享给服务账号。
+3. 在仓库的 Settings → Secrets and variables → Actions 中，把密钥 JSON 存为 Secret `HAE_DRIVE_SERVICE_ACCOUNT_JSON`。把导出目录 URL 里 `/folders/` 后的 ID 存为 `HAE_DRIVE_FOLDER_ID`，Secret 或 Variable 均可。
+4. 手动运行 Run Data Sync，勾选 **Verify Google Drive import without publishing**。预览通过后，把仓库变量 `RUN_TYPE` 设为 `health_auto_export`，使用现有的每日调度。
+
+Workflow 从专用目录读取 JSON 文件，并在退出时清理原始下载。预览使用临时数据库，跳过数据推送和站点发布。
 
 ## TUI（终端界面）
 
@@ -402,6 +455,19 @@ IGNORE_BEFORE_SAVING = 1
 
 > 你可以使用`
 Google Maps` 的 [互动式多段线编码器实用程序](https://developers.google.com/maps/documentation/utilities/polylineutility)，来制作你的 `IGNORE_POLYLINE`。如果你在中国，请使用卫星图制作，避免火星坐标漂移。
+
+### 室内运动路线
+
+缺少 GPS 的活动会保留原有的路线、活动子类型和位置信息。
+在仪表盘或经典地图中选中此类活动时，地图会显示该活动之前最近一次具有有效 GPS
+轨迹的活动，并提示所显示路线的来源。如果此前没有有效轨迹，则不显示替代路线。
+此回退仅用于展示，不会改变活动距离、导出数据或数据库。配置的隐私过滤仍然会应用于导出路线。
+
+从数据库生成 SVG 海报时，网格布局会跳过所存路线为空字符串或 NULL 的活动。
+其他布局仍将这些活动的日期和距离计入统计，不会使用前端的替代路线。
+
+已存入 `run_page/data.db` 的生成路线无法可靠地与原始路线区分。
+如需替换这些路线，请重新导入原始活动数据。
 
 ## 下载数据到本地
 
@@ -608,7 +674,7 @@ python run_page/tulipsport_sync.py nLgy****RyahI
 
 - 如果你想同步 `fit` 格式，增加命令 --fit
 
-- 如果你使用 Garmin 作为数据源建议您将代码拉取到本地获取 Garmin 国际区的密钥，注意**Python 版本必须>=3.8**
+- 如果你使用 Garmin 作为数据源建议您将代码拉取到本地获取 Garmin 国际区的密钥，注意**Python 版本必须>=3.12**
 
 #### 获取佳明国际区的密钥
 
@@ -641,7 +707,7 @@ python run_page/garmin_sync.py xxxxxxxxxxx
 - 如果你只想同步跑步数据请增加 --only-run
 - 如果你想同步 `tcx` 格式，增加命令 --tcx
 - 如果你想同步 `fit` 格式，增加命令 --fit
-- 如果你使用 Garmin 作为数据源建议您将代码拉取到本地获取 Garmin 国际区的密钥，注意**Python 版本必须>=3.10**
+- 如果你使用 Garmin 作为数据源建议您将代码拉取到本地获取 Garmin 国际区的密钥，注意**Python 版本必须>=3.12**
 
 #### 获取佳明 CN 的密钥
 
@@ -680,7 +746,7 @@ python run_page/garmin_sync.py xxxxxxxxxx --is-cn --only-run
 <br>
 
 - 如果你只想同步 `type running` 使用参数 --only-run
-  **The Python version must be >=3.10**
+  **The Python version must be >=3.12**
 
 #### 获取佳明 CN 的密钥
 
@@ -1311,7 +1377,7 @@ python3 run_page/auto_share_sync.py --api_key xxxxxxxxx --base_url xxxxxxxx --da
 
 5. 下滑点击 `环境变量 (高级)`，并添加一个如下的变量：
 
-   > 变量名称 = `PYTHON_VERSION`, 值 = `3.11`
+   > 变量名称 = `PYTHON_VERSION`, 值 = `3.12`
 
 6. 点击 `保存并部署`，完成部署。
 
