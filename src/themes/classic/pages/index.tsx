@@ -98,9 +98,7 @@ const Index = () => {
   const [year, setYear] = useState(thisYear);
   const [runIndex, setRunIndex] = useState(-1);
   const [title, setTitle] = useState('');
-  const [fallbackActivity, setFallbackActivity] = useState<Activity | null>(
-    null
-  );
+  const [missingSelectedRoute, setMissingSelectedRoute] = useState(false);
   // Animation states for replacing intervalIdRef
   const [isAnimating, setIsAnimating] = useState(false);
   const [currentAnimationIndex, setCurrentAnimationIndex] = useState(0);
@@ -267,7 +265,7 @@ const Index = () => {
       }
       setCurrentFilter({ item, func });
       setRunIndex(-1);
-      setFallbackActivity(null);
+      setMissingSelectedRoute(false);
       setTitle(`${item} ${name} Running Heatmap`);
       selectedRunIdRef.current = null;
       selectedRunDateRef.current = null;
@@ -341,12 +339,8 @@ const Index = () => {
 
       // Create geoData for selected runs and calculate new bounds
       const displayRun =
-        selectedRuns.length === 1
-          ? routeForActivity(lastRun, activities)
-          : null;
-      setFallbackActivity(
-        selectedRuns.length === 1 && !hasRoute(lastRun) ? displayRun : null
-      );
+        selectedRuns.length === 1 ? routeForActivity(lastRun) : null;
+      setMissingSelectedRoute(selectedRuns.length === 1 && !hasRoute(lastRun));
       const displayList =
         selectedRuns.length === 1
           ? displayRun
@@ -386,7 +380,7 @@ const Index = () => {
       }
       scrollToMap();
     },
-    [runs, activities]
+    [runs]
   );
 
   // Auto locate activity when singleRunId is set and activities are loaded
@@ -552,11 +546,11 @@ const Index = () => {
         )}
       </div>
       <div className="w-full lg:w-2/3" id="map-container">
-        {fallbackActivity && (
+        {missingSelectedRoute && (
           <p role="status" className="p-2 text-sm">
             {IS_CHINESE
-              ? `此活动没有可用的 GPS 轨迹，现显示之前最近一次有轨迹的活动：${fallbackActivity.name}（${fallbackActivity.start_date_local}）。`
-              : `This activity has no usable GPS route. Showing the most recent earlier mapped activity: ${fallbackActivity.name} (${fallbackActivity.start_date_local}).`}
+              ? '此活动没有可用的 GPS 轨迹。'
+              : 'This activity has no usable GPS route.'}
           </p>
         )}
         <RunMap
